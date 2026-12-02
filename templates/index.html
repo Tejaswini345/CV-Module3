@@ -45,6 +45,25 @@ h2{
 }
 .lede{color:var(--ink-2); max-width:66ch; margin:0 0 22px}
 
+.sample-box{
+  background:var(--panel); border:1px solid var(--rule); border-radius:3px;
+  padding:18px; margin-bottom:24px;
+}
+.sample-box img{
+  width:100%; height:auto; display:block;
+  border:1px solid var(--rule); border-radius:2px;
+}
+.sample-box img + img{
+  margin-top:16px;
+}
+.sample-cap{
+  font-family:"IBM Plex Mono",monospace; font-size:12px; color:var(--ink-3);
+  margin:8px 0 16px;
+}
+.sample-cap:last-child{
+  margin-bottom:0;
+}
+
 .controls{
   background:var(--panel); border:1px solid var(--rule); border-radius:3px;
   padding:18px; display:grid; gap:16px;
@@ -99,6 +118,17 @@ figure.fourier figcaption b{color:var(--fourier)}
   <p class="course">CSc 8830 Computer Vision · Module 3</p>
   <h1>Blurring an image two different ways — and getting the same picture</h1>
 </header>
+
+<section>
+  <h2>Sample output preview</h2>
+  <p class="lede">Pre-computed comparison results in Color and Grayscale showing near-identical spatial and Fourier blurs. Use the interactive controls below to run live tests on any dataset image.</p>
+  <div class="sample-box">
+    <img src="{{ url_for('static', filename='sample_color.png') }}" alt="Color spatial vs Fourier blur comparison">
+    <p class="sample-cap">Color output — PSNR: 312.1 dB · RMS difference: 6.35 ×10-14</p>
+    <img src="{{ url_for('static', filename='sample_grayscale.png') }}" alt="Grayscale spatial vs Fourier blur comparison">
+    <p class="sample-cap">Grayscale output — PSNR: 311.5 dB · RMS difference: 6.80 ×10-14</p>
+  </div>
+</section>
 
 <section>
   <h2>Choose an image and a blur</h2>
@@ -177,42 +207,3 @@ async function run(){
     ktype: $("ktype").value,
     ksize: +$("ksize").value,
     sigma: +$("sigma").value,
-  };
-  $("status").textContent = "Computing in Python…";
-  try{
-    const res = await fetch("/api/blur", {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify(body),
-    });
-    const data = await res.json();
-    if(data.error){ $("status").textContent = data.error; return; }
-
-    setImg("cOrig", data.original);
-    setImg("cSpa", data.spatial);
-    setImg("cFre", data.fourier);
-    setImg("cDif", data.diff);
-
-    const fmt = v => v === 0 ? "0" : v.toExponential(2).replace("e","\u00A0×10").replace("+","");
-    $("mMax").textContent = fmt(data.metrics.max);
-    $("mRms").textContent = fmt(data.metrics.rms);
-    $("mPsnr").textContent = data.metrics.psnr === null ? "∞ (identical)" : data.metrics.psnr.toFixed(1);
-
-    $("status").textContent = data.info;
-  } catch(err){
-    $("status").textContent = "Could not reach the Python server — is app.py still running?";
-  }
-}
-
-$("ksize").addEventListener("input", e => { $("ksizeV").textContent = `${e.target.value} × ${e.target.value}`; });
-$("sigma").addEventListener("input", e => { $("sigmaV").textContent = (+e.target.value).toFixed(1); });
-$("ktype").addEventListener("change", e => {
-  $("sigma").disabled = e.target.value === "box";
-  $("sigma").closest(".ctl").style.opacity = e.target.value === "box" ? .45 : 1;
-});
-["src","colorspace","ktype","ksize","sigma"].forEach(id => $(id).addEventListener("change", run));
-
-if(hasImages) run();
-</script>
-</body>
-</html>
